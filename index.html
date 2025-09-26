@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Universe Size Comparison</title>
+  <style>
+    :root{
+      --bg:#0b1020; --card:#0f1724; --accent:#4f46e5; --muted:#9aa4c1; --glass: rgba(255,255,255,0.04);
+      --max-canvas-width:1200px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;color:#e6eef8;background:linear-gradient(180deg,var(--bg),#071025);}
+    header{display:flex;align-items:center;gap:18px;padding:18px;max-width:1200px;margin:0 auto}
+    header h1{font-size:18px;margin:0}
+    .wrap{max-width:var(--max-canvas-width);margin:10px auto;padding:18px}
+    .grid{display:grid;grid-template-columns:320px 1fr;gap:18px}
+    .panel{background:linear-gradient(180deg,var(--card),#0a1220);padding:14px;border-radius:12px;box-shadow:0 6px 18px rgba(3,6,15,0.6);}
+    .search{display:flex;gap:8px;align-items:center}
+    .search input{flex:1;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit}
+    .list{margin-top:12px;max-height:520px;overflow:auto;padding-right:6px}
+    .item{display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;cursor:pointer}
+    .item:hover{background:var(--glass)}
+    .badge{font-size:12px;color:var(--muted)}
+    .controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+    button{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:8px 10px;border-radius:10px;color:inherit;cursor:pointer}
+    .canvas-wrap{position:relative;overflow:hidden;border-radius:12px;padding:12px}
+    #canvas{width:100%;height:640px;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);border-radius:8px}
+    .legend{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+    .pill{background:rgba(255,255,255,0.03);padding:6px 10px;border-radius:999px;font-size:13px}
+    .compare-bar{margin-top:12px;display:flex;gap:8px;align-items:center}
+    .compare-list{display:flex;gap:8px;flex-wrap:wrap}
+    .object-chip{background:linear-gradient(90deg,rgba(255,255,255,0.02),transparent);padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.03)}
+    footer{max-width:var(--max-canvas-width);margin:18px auto;color:var(--muted);font-size:13px;text-align:center}
+    /* tooltip */
+    .tooltip{position:absolute;padding:8px;border-radius:8px;background:#071129;color:#dfe9ff;font-size:13px;border:1px solid rgba(255,255,255,0.06);pointer-events:none;transform:translate(-50%,-120%);white-space:nowrap}
+    /* small screens */
+    @media (max-width:900px){.grid{grid-template-columns:1fr;}.panel{order:2}.canvas-wrap{order:1}}
+  </style>
+</head>
+<body>
+  <header>
+    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="10" stroke="white" stroke-opacity="0.06"/><path d="M12 3v18" stroke="#7c83ff" stroke-width="1.5" stroke-linecap="round"/><path d="M3 12h18" stroke="#7c83ff" stroke-width="1.5" stroke-linecap="round"/></svg>
+    <div>
+      <h1>Universe Size Comparison</h1>
+      <div style="font-size:12px;color:var(--muted)">Compare sizes from asteroids to galaxies on one interactive logarithmic playground</div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="grid">
+      <aside class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-weight:600">Objects</div>
+          <div class="badge">Log scale visualizer</div>
+        </div>
+
+        <div class="search" style="margin-top:10px">
+          <input id="search" placeholder="search name or type (e.g. star, planet, galaxy)" />
+          <button id="reset">Reset</button>
+        </div>
+
+        <div class="controls">
+          <label class="pill">Scale: <span id="scaleVal">log10 (diameter)</span></label>
+          <label class="pill">Min size
+            <input id="minSize" type="number" value="0" style="width:110px;margin-left:8px;padding:6px;border-radius:6px;background:transparent;border:1px solid rgba(255,255,255,0.04)" />
+          </label>
+          <label class="pill">Max size
+            <input id="maxSize" type="number" value="30" style="width:110px;margin-left:8px;padding:6px;border-radius:6px;background:transparent;border:1px solid rgba(255,255,255,0.04)" />
+          </label>
+        </div>
+
+        <div class="list" id="list"></div>
+
+        <div style="margin-top:12px;border-top:1px dashed rgba(255,255,255,0.02);padding-top:12px">
+          <div style="font-weight:600">Compare</div>
+          <div class="compare-bar">
+            <div class="compare-list" id="compareList"></div>
+            <div style="margin-left:auto"><button id="clearCompare">Clear</button></div>
+          </div>
+          <div style="margin-top:8px;color:var(--muted);font-size:13px">Click items to add/remove them from the comparison set. Use drag on canvas to move view. Zoom with mouse wheel or trackpad.</div>
+        </div>
+
+      </aside>
+
+      <section class="panel canvas-wrap">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-weight:700">Visualizer</div>
+          <div style="color:var(--muted);font-size:13px">Drag to pan • Mousewheel to zoom</div>
+        </div>
+        <div id="canvas"></div>
+        <div class="legend" style="margin-top:10px">
+          <div class="pill">Representation: circles sized by diameter</div>
+          <div class="pill">Scale axis: log10(meters)</div>
+        </div>
+      </section>
+    </div>
+
+    <footer>Export the single HTML file to GitHub Pages by creating a repository and placing this file as <code>index.html</code>. Data is approximate for visualization purposes.</footer>
+  </main>
+
+  <div id="tooltip" class="tooltip" style="display:none"></div>
+
+  <script>
+    // --- dataset: name, type, diameter_m (meters), note ---
+    const DATA = [
+      {name:"Chelyabinsk meteoroid (est)", type:"meteoroid", diameter_m:20, note:"~20 m"},
+      {name:"Tunguska object (est)", type:"meteoroid", diameter_m:50, note:"~50 m"},
+      {name:"(101955) Bennu", type:"asteroid", diameter_m:492, note:"Bennu ~492 m"},
+      {name:"Ceres", type:"dwarf planet", diameter_m:939000, note:"Ceres ~940 km"},
+      {name:"Moon", type:"moon", diameter_m:3474000, note:"Earth's Moon"},
+      {name:"Mercury", type:"planet", diameter_m:4879000, note:"Mercury"},
+      {name:"Mars", type:"planet", diameter_m:6779000, note:"Mars"},
+      {name:"Earth", type:"planet", diameter_m:12742000, note:"Earth"},
+      {name:"Venus", type:"planet", diameter_m:12104000, note:"Venus"},
+      {name:"Jupiter", type:"planet", diameter_m:139820000, note:"Jupiter"},
+      {name:"Saturn", type:"planet", diameter_m:116460000, note:"Saturn"},
+      {name:"Sun", type:"star", diameter_m:1.391e9, note:"Sun ~1.39 million km"},
+      {name:"Sirius A", type:"star", diameter_m:2.4e9, note:"Sirius A"},
+      {name:"Betelgeuse (est)", type:"star", diameter_m:1.2e11, note:"Red supergiant (~1 AU)"},
+      {name:"UY Scuti (est)", type:"star", diameter_m:2.4e11, note:"Very large red supergiant"},
+      {name:"VY Canis Majoris (est)", type:"star", diameter_m:1.2e11, note:"Extremely large star"},
+      {name:"Proxima Centauri", type:"star", diameter_m:2e8, note:"Small red dwarf"},
+      {name:"Heliosphere (approx)", type:"system", diameter_m:2e13, note:"Heliosphere radius order"},
+      {name:"Solar System (planetary zone)", type:"system", diameter_m:2.8e13, note:"~0.003 ly"},
+      {name:"Oort Cloud (outer) est", type:"structure", diameter_m:1e15, note:"Oort Cloud scale"},
+      {name:"Alpha Centauri AB star separation", type:"system", diameter_m:2.7e13, note:"~1 ly = 9.46e15 m (this is smaller)"},
+      {name:"Barnard's Star orbit", type:"star system", diameter_m:1e11, note:"example"},
+      {name:"Proxima b orbit (habitable zone)", type:"orbit", diameter_m:2e9, note:"planet orbit"},
+      {name:"Orion Nebula (approx)", type:"nebula", diameter_m:3.7e16, note:"~12 ly"},
+      {name:"Pleiades cluster", type:"cluster", diameter_m:1.4e17, note:"~46 ly"},
+      {name:"Milky Way diameter", type:"galaxy", diameter_m:9.46e20, note:"~100,000 ly"},
+      {name:"Andromeda Galaxy", type:"galaxy", diameter_m:2.2e21, note:"~220,000 ly"},
+      {name:"Local Group scale", type:"group", diameter_m:9.46e22, note:"~10 million ly"},
+      {name:"Virgo Supercluster", type:"supercluster", diameter_m:9.46e23, note:"~100 million ly"},
+      {name:"Observable Universe (diameter)", type:"universe", diameter_m:8.8e26, note:"~93 billion ly"}
+    ];
+
+    // sanity: compute log10 diameter for each
+    DATA.forEach(d=>d.log = Math.log10(d.diameter_m));
+
+    // UI refs
+    const listEl = document.getElementById('list');
+    const searchEl = document.getElementById('search');
+    const minSizeEl = document.getElementById('minSize');
+    const maxSizeEl = document.getElementById('maxSize');
+    const compareListEl = document.getElementById('compareList');
+    const tooltip = document.getElementById('tooltip');
+    const canvasWrap = document.getElementById('canvas');
+
+    let compareSet = new Set();
+
+    function renderList(filter=''){
+      listEl.innerHTML = '';
+      const q = filter.trim().toLowerCase();
+      DATA.filter(d=>{
+        if(!q) return true;
+        return d.name.toLowerCase().includes(q) || d.type.toLowerCase().includes(q) || (d.note||'').toLowerCase().includes(q);
+      }).sort((a,b)=>a.log-b.log).forEach(d=>{
+        const it = document.createElement('div'); it.className='item';
+        it.innerHTML = `<div style="width:36px;height:36px;border-radius:8px;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);display:flex;align-items:center;justify-content:center;font-weight:700">${abbr(d)}</div>
+          <div style="flex:1">
+            <div style="font-weight:600">${d.name}</div>
+            <div class="badge">${d.type} • ${formatSI(d.diameter_m)}m</div>
+          </div>
+          <div style="margin-left:8px"><button data-name="${escapeHtml(d.name)}">${compareSet.has(d.name)?'Remove':'Add'}</button></div>`;
+        it.querySelector('button').addEventListener('click',e=>{
+          toggleCompare(d.name);
+          renderList(searchEl.value);
+          renderCompare();
+          draw();
+        });
+        it.addEventListener('click',e=>{
+          if(e.target.tagName==='BUTTON') return;
+          focusOn(d);
+        });
+        listEl.appendChild(it);
+      });
+    }
+
+    function abbr(d){
+      // up to two letters from type
+      return (d.type[0]||'?').toUpperCase();
+    }
+
+    function formatSI(x){
+      // brief meters formatting
+      if(x>=1e24) return (x/1e24).toFixed(2)+' Y';
+      if(x>=1e21) return (x/1e21).toFixed(2)+' Z';
+      if(x>=1e18) return (x/1e18).toFixed(2)+' E';
+      if(x>=1e15) return (x/1e15).toFixed(2)+' P';
+      if(x>=1e12) return (x/1e12).toFixed(2)+' T';
+      if(x>=1e9) return (x/1e9).toFixed(2)+' G';
+      if(x>=1e6) return (x/1e6).toFixed(2)+' M';
+      if(x>=1e3) return (x/1e3).toFixed(2)+' k';
+      return x.toString();
+    }
+
+    // compare UI
+    function toggleCompare(name){
+      if(compareSet.has(name)) compareSet.delete(name); else compareSet.add(name);
+      renderCompare();
+    }
+    function renderCompare(){
+      compareListEl.innerHTML='';
+      Array.from(compareSet).forEach(n=>{
+        const d = DATA.find(x=>x.name===n);
+        const el = document.createElement('div'); el.className='object-chip'; el.textContent = d.name;
+        el.addEventListener('click',()=>{ toggleCompare(n); renderList(searchEl.value); draw(); });
+        compareListEl.appendChild(el);
+      });
+    }
+    document.getElementById('clearCompare').addEventListener('click',()=>{compareSet.clear();renderCompare();draw();renderList(searchEl.value)});
+
+    // search handlers
+    searchEl.addEventListener('input',e=>renderList(e.target.value));
+    document.getElementById('reset').addEventListener('click',()=>{searchEl.value='';minSizeEl.value='0';maxSizeEl.value='30';renderList('');draw();});
+
+    // Canvas drawing (SVG inside div)
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(SVG_NS,'svg'); svg.setAttribute('width','100%'); svg.setAttribute('height','100%'); svg.setAttribute('viewBox','0 0 1200 640'); svg.style.display='block'; canvasWrap.appendChild(svg);
+
+    // view transform state
+    let view = {x:600,y:320,scale:1};
+    let dragging=false, last={x:0,y:0};
+    canvasWrap.addEventListener('pointerdown',e=>{dragging=true; last={x:e.clientX,y:e.clientY}; canvasWrap.setPointerCapture(e.pointerId)});
+    window.addEventListener('pointermove',e=>{ if(!dragging) return; const dx=e.clientX-last.x, dy=e.clientY-last.y; last={x:e.clientX,y:e.clientY}; view.x+=dx; view.y+=dy; draw(); });
+    window.addEventListener('pointerup',e=>{ dragging=false; try{canvasWrap.releasePointerCapture(e.pointerId)}catch(e){} });
+    canvasWrap.addEventListener('wheel',e=>{ e.preventDefault(); const delta = -e.deltaY*0.001; view.scale *= (1+delta); view.scale = Math.max(0.1, Math.min(100, view.scale)); draw(); });
+
+    // focus on an object by centering it
+    function focusOn(d){ const x = mapLogToX(d.log); view.x = 600 - x*view.scale; draw(); }
+
+    // map log value to an X coordinate in 0..1000
+    function mapLogToX(log){ const min = parseFloat(minSizeEl.value); const max = parseFloat(maxSizeEl.value); const t = (log - min)/(max-min); const clamped = Math.max(0, Math.min(1,t)); return 80 + clamped*1040; }
+
+    // draw function
+    function draw(){
+      const w=1200, h=640; svg.setAttribute('viewBox',`0 0 ${w} ${h}`);
+      while(svg.firstChild) svg.removeChild(svg.firstChild);
+
+      // background grid + axis
+      const gbg = document.createElementNS(SVG_NS,'rect'); gbg.setAttribute('x',0); gbg.setAttribute('y',0); gbg.setAttribute('width',w); gbg.setAttribute('height',h); gbg.setAttribute('fill','none'); svg.appendChild(gbg);
+
+      // axis line
+      const axis = document.createElementNS(SVG_NS,'line'); axis.setAttribute('x1',80); axis.setAttribute('x2',1120); axis.setAttribute('y1',h-80); axis.setAttribute('y2',h-80); axis.setAttribute('stroke','rgba(255,255,255,0.05)'); axis.setAttribute('stroke-width',2); svg.appendChild(axis);
+
+      // draw ticks for integer log values between min and max
+      const min = parseFloat(minSizeEl.value); const max = parseFloat(maxSizeEl.value);
+      for(let L=Math.floor(min); L<=Math.ceil(max); L++){
+        const x = 80 + ((L - min)/(max-min))*1040;
+        const tx = (x*view.scale)+view.x - (0); // transform
+        const line = document.createElementNS(SVG_NS,'line'); line.setAttribute('x1',tx); line.setAttribute('x2',tx); line.setAttribute('y1',h-90); line.setAttribute('y2',h-70); line.setAttribute('stroke','rgba(255,255,255,0.04)'); line.setAttribute('stroke-width',1); svg.appendChild(line);
+        const label = document.createElementNS(SVG_NS,'text'); label.setAttribute('x',tx); label.setAttribute('y',h-50); label.setAttribute('text-anchor','middle'); label.setAttribute('fill','rgba(255,255,255,0.5)'); label.setAttribute('font-size','11'); label.textContent = L;
+        svg.appendChild(label);
+      }
+
+      // draw each object as circle positioned on x based on log, y stacked slightly using jitter
+      const visible = DATA.filter(d=>d.log >= min-0.0001 && d.log <= max+0.0001);
+      visible.forEach((d, idx)=>{
+        const baseX = mapLogToX(d.log);
+        const tx = baseX*view.scale + view.x;
+        const sizePx = Math.max(3, Math.pow(2, (d.log - min)/(max-min) * 10) * 1.2) * Math.sqrt(view.scale)/6; // visual scaling
+        const yJitter = 60 + ((idx%10)*28);
+        const ty = h - 120 - ( (Math.sin(d.log*13.37+idx) * 40) )/ (Math.log10(view.scale+1)+1) + ( (idx%7)*6 );
+
+        // circle group
+        const g = document.createElementNS(SVG_NS,'g'); g.setAttribute('transform',`translate(${tx},${ty})`);
+        const circle = document.createElementNS(SVG_NS,'circle'); circle.setAttribute('r', sizePx); circle.setAttribute('fill','rgba(127,140,255,0.14)'); circle.setAttribute('stroke','rgba(127,140,255,0.28)'); circle.setAttribute('stroke-width',1);
+        g.appendChild(circle);
+        const text = document.createElementNS(SVG_NS,'text'); text.setAttribute('y',-sizePx-8); text.setAttribute('text-anchor','middle'); text.setAttribute('fill','rgba(230,238,255,0.9)'); text.setAttribute('font-size',Math.max(10,Math.min(14,12/view.scale+12))); text.textContent = d.name.length>20? d.name.slice(0,18)+'…': d.name;
+        g.appendChild(text);
+
+        // event handlers for tooltip
+        g.addEventListener('pointerenter', (ev)=>{ showTooltip(d, ev.clientX, ev.clientY); });
+        g.addEventListener('pointermove', (ev)=>{ moveTooltip(ev.clientX, ev.clientY); });
+        g.addEventListener('pointerleave', ()=>{ hideTooltip(); });
+        g.addEventListener('click', ()=>{ toggleCompare(d.name); renderList(searchEl.value); renderCompare(); draw(); });
+
+        svg.appendChild(g);
+      });
+
+      // draw big highlight for compareSet if any: draw vertical lines and small legend
+      if(compareSet.size>0){
+        Array.from(compareSet).map(n=>DATA.find(d=>d.name===n)).forEach((d,i)=>{
+          const baseX = mapLogToX(d.log);
+          const tx = baseX*view.scale + view.x;
+          const line = document.createElementNS(SVG_NS,'line'); line.setAttribute('x1',tx); line.setAttribute('x2',tx); line.setAttribute('y1',40); line.setAttribute('y2',h-80); line.setAttribute('stroke','rgba(255,255,255,0.06)'); line.setAttribute('stroke-dasharray','4 4'); svg.appendChild(line);
+          const badge = document.createElementNS(SVG_NS,'rect'); badge.setAttribute('x',tx-80); badge.setAttribute('y',20+i*28); badge.setAttribute('rx',6); badge.setAttribute('width',160); badge.setAttribute('height',22); badge.setAttribute('fill','rgba(255,255,255,0.03)'); svg.appendChild(badge);
+          const lab = document.createElementNS(SVG_NS,'text'); lab.setAttribute('x',tx); lab.setAttribute('y',35+i*28); lab.setAttribute('text-anchor','middle'); lab.setAttribute('fill','rgba(230,238,255,0.9)'); lab.setAttribute('font-size',12); lab.textContent = `${d.name} • ${formatSI(d.diameter_m)} m`;
+          svg.appendChild(lab);
+        })
+      }
+
+    }
+
+    // tooltip helpers
+    function showTooltip(d, x, y){ tooltip.style.display='block'; tooltip.innerHTML = `<strong>${d.name}</strong><div style="font-size:12px;color:var(--muted)">${d.type} • ${formatSI(d.diameter_m)} m<br>${d.note||''}</div>`; moveTooltip(x,y); }
+    function moveTooltip(x,y){ const rect = canvasWrap.getBoundingClientRect(); tooltip.style.left = (x - rect.left)+'px'; tooltip.style.top = (y - rect.top)+'px'; }
+    function hideTooltip(){ tooltip.style.display='none'; }
+
+    // escape html
+    function escapeHtml(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+    // initial render
+    renderList(); renderCompare(); draw();
+
+    // re-draw when min/max change
+    minSizeEl.addEventListener('change',draw); maxSizeEl.addEventListener('change',draw);
+
+    // responsive redraw
+    window.addEventListener('resize',()=>{ draw(); });
+
+    // helpful keyboard shortcuts
+    window.addEventListener('keydown',e=>{
+      if(e.key==='+'||e.key==='='){ view.scale*=1.2; draw(); }
+      if(e.key==='-'){ view.scale/=1.2; draw(); }
+    });
+
+    // make UI values reflect log scale placeholder text
+    document.getElementById('scaleVal').textContent = 'log10(diameter_m) — show integers in axis';
+
+    // developer note: values are approximate and intended for visualization and educational use only
+  </script>
+</body>
+</html>
